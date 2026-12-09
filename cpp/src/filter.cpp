@@ -19,7 +19,7 @@ void filter_ldzip(const std::string &in_prefix,
         throw std::runtime_error("Index list is empty");
     if (!std::is_sorted(indices.begin(), indices.end()))
         throw std::runtime_error("Indices must be sorted");
-    if (indices.back() > in.nrows())
+    if (indices.back() >= in.nrows())
         throw std::runtime_error("Index exceeds maximum allowed value");
 
     Stat thisStat = in.stats_available()[0];
