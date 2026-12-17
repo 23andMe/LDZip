@@ -75,9 +75,13 @@ ssf <- fread(text = c(readLines(ssf_file, n = 1), scanTabix(ssf_file, param = GR
 ssf <- ssf[!is.na(swapped)]
 ssf[, cpra := paste(chromosome, base_pair_location, other_allele, effect_allele, sep = ":")]
 
-# fetch LD by CPRA, then line up z with R
-R   <- fetchLD(ld, ssf$cpra, ssf$cpra, types = "UNPHASED_R", allow_missing = TRUE)
-ssf <- ssf[match(rownames(R), cpra)]
-z   <- ssf$beta / ssf$standard_error
-n   <- median(ssf$n)   # no n column: use the study's total N
+# fetch LD for the region, then match SSF variants to the LD variants by CPRA
+R       <- fetchLD(ld, region, region, types = "UNPHASED_R")
+ld_vars <- fetchVariants(ld, region)
+ld_cpra <- paste(sub("^chr", "", ld_vars$CHROM), ld_vars$POS, ld_vars$REF, ld_vars$ALT, sep = ":")
+keep    <- ld_cpra %in% ssf$cpra
+R       <- R[keep, keep]
+ssf     <- ssf[match(ld_cpra[keep], cpra)]
+z       <- ssf$beta / ssf$standard_error
+n       <- median(ssf$n)   # no n column: use the study's total N
 ```
