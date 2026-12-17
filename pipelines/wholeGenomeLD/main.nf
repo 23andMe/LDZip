@@ -37,7 +37,7 @@ process vcfToPgen {
     cpus { params.ld_threads }
     memory { 2.GB * task.cpus * task.attempt }
     publishDir { "${params.outdir}/logs/${task.process}/" }, mode: 'copy', pattern: ".command.log", overwrite: true, saveAs: {"${task.tag}.log"}
-    publishDir "${params.outdir}/pgen/", mode: 'link', overwrite: true, pattern: {"converted.chr${chr}.*"}, enabled: params.stage_pgen
+    publishDir "${params.outdir}/pgen/", mode: 'link', overwrite: true, pattern: "converted.chr*.*", enabled: params.stage_pgen
 
     input:
         tuple val(chr), path(vcf)
@@ -69,7 +69,7 @@ process ldPlink {
     cpus { params.ld_threads }
     memory { 8.GB * task.cpus * task.attempt }
     publishDir { "${params.outdir}/logs/${task.process}/" }, mode: 'copy', pattern: ".command.log", overwrite: true, saveAs: {"${task.tag}.log"}
-    publishDir "${params.outdir}/plinkLD/", mode: 'link', overwrite: true, pattern: {"plink.chr${chr}_${chunk_id}.*"}, enabled: params.stage_plink
+    publishDir "${params.outdir}/plinkLD/", mode: 'link', overwrite: true, pattern: "plink.chr*.*", enabled: params.stage_plink
 
     input:
         tuple val(chr), val(chunk_id), val(start_bp), val(end_bp), path(pgen), path(pvar), path(psam)
@@ -92,7 +92,14 @@ process ldPlink {
         --rm-dup exclude-all \\
         --make-just-pvar \\
         --threads ${task.cpus} \\
-        --out plink.chr${chr}_${chunk_id} || touch plink.chr${chr}_${chunk_id}.pvar
+        --out plink.chr${chr}_${chunk_id} || {
+            rc=\$?
+            if grep -q "No variants remaining" plink.chr${chr}_${chunk_id}.log; then
+                touch plink.chr${chr}_${chunk_id}.pvar
+            else
+                exit \$rc
+            fi
+        }
 
     if [ -s plink.chr${chr}_${chunk_id}.pvar ]; then
         cat plink.chr${chr}_${chunk_id}.pvar | grep -v '#' | cut -f 3 > ids
@@ -119,7 +126,7 @@ process compressLD {
     tag { "chr${chr}-chunk${chunk_id}" }
     memory { 8.GB * task.attempt }
     publishDir { "${params.outdir}/logs/${task.process}/" }, mode: 'copy', pattern: ".command.log", overwrite: true, saveAs: {"${task.tag}.log"}
-    publishDir "${params.outdir}/chunks/", mode: 'link', overwrite: true, pattern: {"chr${chr}_${chunk_id}.ldzip.*"}, enabled: params.stage_chunk
+    publishDir "${params.outdir}/chunks/", mode: 'link', overwrite: true, pattern: "chr*.ldzip.*", enabled: params.stage_chunk
 
     input:
         tuple val(chr), val(chunk_id), val(type), path(ld_file), path(snp_file)
@@ -141,7 +148,7 @@ process compressLD {
           --bits ${params.bits} \\
           ${extra_args}
     else
-        touch chr${chr}_${chunk_id}.ldzip.{i.bin,i.bin.index,x.PHASED_R.bin,x.PHASED_R.bin.index,x.DPRIME.bin,x.DPRIME.bin.index,p.bin,meta.json,vars.txt}
+        touch chr${chr}_${chunk_id}.ldzip.i.bin
     fi
     """
 
@@ -155,7 +162,7 @@ process convertNpzToBinary {
     tag { "chr${chr}-chunk${chunk_id}" }
     memory { env('CONSTRAIN_MEMORY') ? 8.GB : 16.GB * task.attempt }
     publishDir { "${params.outdir}/logs/${task.process}/" }, mode: 'copy', pattern: ".command.log", overwrite: true, saveAs: {"${task.tag}.log"}
-    publishDir "${params.outdir}/plinkLD/", mode: 'link', overwrite: true, pattern: {"chr${chr}_${chunk_id}.*"}, enabled: params.stage_binary
+    publishDir "${params.outdir}/plinkLD/", mode: 'link', overwrite: true, pattern: "chr*.bin*", enabled: params.stage_binary
 
     input:
         tuple val(chr), val(chunk_id), path(npz_file), path(gz_file)
@@ -193,11 +200,12 @@ process concatPairwise {
 
     script:
     """
-    \$LDZIP concat \\
-    --inputs \$(ls -1 *.i.bin 2>/dev/null \\
-              | sed "s/\\.i\\.bin\$//" \\
-              | sort -V -u) \\
-    --output_prefix pair_${chr}_${pair_id}
+    inputs=\$(for f in *.i.bin; do [ -s "\$f" ] && echo "\${f%.i.bin}"; done | sort -V -u)
+    if [ -n "\$inputs" ]; then
+        \$LDZIP concat --inputs \$inputs --output_prefix pair_${chr}_${pair_id}
+    else
+        touch pair_${chr}_${pair_id}.i.bin
+    fi
     """
 
     stub:
