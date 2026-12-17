@@ -2,8 +2,7 @@
 
 ## Overview
 
-
-The SSF file and the LDZip matrix must use the same allele encoding (i.e. the `1` allele/`ALT` allele in LDZip must match the `effect_allele` from the SSF file). This matters for two reasons:
+The GWAS-SSF file often comes from a different source than the LDZip matrix, which makes it hard to match variants between the two correctly. The SSF file and the LDZip matrix must use the same allele encoding (i.e. the `1` allele/`ALT` allele in LDZip must match the `effect_allele` from the SSF file). This matters for two reasons:
 
 - **Sign:** signed LD (`r`) and z-scores both depend on which allele is counted. If the SSF `effect_allele` is `REF` while the LD matrix counts `ALT`, that variant's `z` has the wrong sign relative to `R`. Fine-mapping methods such as SuSiE assume `z` and `R` are consistent, and mismatched signs can give spurious signals or wrong credible sets.
 
