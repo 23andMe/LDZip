@@ -10,6 +10,8 @@ This directory contains tutorials and examples for working with LDZip-compressed
 
 - **[ukbb-susie-analysis.md](tutorials/ukbb-susie-analysis.md)** - Perform SuSiE fine-mapping using LDZip-compressed LD matrices.
 
+- **[gwas-ssf-tutorial.md](tutorials/gwas-ssf-tutorial.md)** - Recode GWAS-SSF summary statistics to the reference allele and fetch LD for a region by CPRA.
+
 ## Tests
 
 The [tests/](tests/) directory contains executable test scripts for each tutorial that validate the quick-run workflows.
