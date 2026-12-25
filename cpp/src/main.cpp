@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
     plink_bin->add_option("-l,--ld_file", ld_file, "Input Plink Binary Matrix")->required()->check(CLI::ExistingFile);
     plink_bin->add_option("-s,--snp_file", snp_file, "Variant list file")->required()->check(CLI::ExistingFile);
     plink_bin->add_option("-o,--output_prefix", output_prefix, "Output prefix")->required();
-    plink_bin->add_option("-b,--bits", bits, "Number of bits to quanitze LD values (99 - float)")->check(CLI::IsMember({8, 16, 32, 99}))->default_val(std::to_string(bits));
+    plink_bin->add_option("-b,--bits", bits, "Number of bits to quantize LD values (99 - float)")->check(CLI::IsMember({8, 16, 32, 99}))->default_val(std::to_string(bits));
     plink_bin->add_option("-m,--min", min, "Minimum absolute threshold")->check(CLI::NonNegativeNumber)->default_val(std::to_string(min));
     plink_bin->add_option("-t,--type", columns, "Type of LD available in binary matrix. ")->check(CLI::IsMember(column_names, CLI::ignore_case))->default_val(columns[0])->expected(1);
     plink_bin->add_option("--chunk-columns", chunk_columns, "Number of columns per compression chunk")->check(CLI::PositiveNumber)->default_val(std::to_string(chunk_columns)); 
@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
     plink_tabular->add_option("-o,--output_prefix", output_prefix, "Output prefix")->required();
     plink_tabular->add_option("-b,--bits", bits, "Bits (8,16,32,99)")->check(CLI::IsMember({8, 16, 32, 99}))->default_val(std::to_string(bits));
     plink_tabular->add_option("-c,--columns", columns, "LD columns to use from plink tabular file (comma separated)")->check(CLI::IsMember(column_names, CLI::ignore_case))->default_val(columns[0])->delimiter(',');
-    plink_tabular->add_option("-k,--min_col", min_col, "LD column to apply minimum absolute thresholding")->check(CLI::IsMember(column_names, CLI::ignore_case))->default_val(columns[0])->expected(1);
+    plink_tabular->add_option("-k,--min_col", min_col, "LD column to apply minimum absolute thresholding to")->check(CLI::IsMember(column_names, CLI::ignore_case))->default_val(columns[0])->expected(1);
     plink_tabular->add_option("-m,--min", min, "Minimum absolute threshold")->check(CLI::NonNegativeNumber)->default_val(std::to_string(min));
     plink_tabular->add_option("--chunk-columns", chunk_columns, "Number of columns per compression chunk")->check(CLI::PositiveNumber)->default_val(std::to_string(chunk_columns));
 
